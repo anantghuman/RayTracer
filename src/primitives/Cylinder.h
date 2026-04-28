@@ -9,7 +9,6 @@ public:
     void setCapped(bool c) { capped_ = c; }
 
     bool intersectLocal(const Ray& r, Isect& i) const override;
-    BoundingBox localBounds() const override;
 
 private:
     bool intersectBody(const Ray& r, Isect& i) const;

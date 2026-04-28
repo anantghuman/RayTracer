@@ -21,9 +21,4 @@ bool Square::intersectLocal(const Ray& r, Isect& i) const {
     return true;
 }
 
-BoundingBox Square::localBounds() const {
-    return BoundingBox(glm::dvec3(-0.5, -0.5, -RAY_EPSILON),
-                       glm::dvec3(0.5, 0.5, RAY_EPSILON));
-}
-
 }

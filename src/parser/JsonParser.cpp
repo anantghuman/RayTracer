@@ -115,6 +115,20 @@ PointLight* parsePointLight(const json& j) {
     return new PointLight(pos, color, k0, k1, k2);
 }
 
+AreaLight* parseAreaLight(const json& j) {
+    glm::dvec3 color  = j.at("color").get<glm::dvec3>();
+    glm::dvec3 center = j.at("position").get<glm::dvec3>();
+    glm::dvec3 uvec   = j.at("uvec").get<glm::dvec3>();
+    glm::dvec3 vvec   = j.at("vvec").get<glm::dvec3>();
+    int samples = 16;
+    double k0 = 0.0, k1 = 0.0, k2 = 1.0;
+    ignoreMissing([&]{ j.at("samples").get_to(samples); });
+    ignoreMissing([&]{ j.at("constant_attenuation_coeff").get_to(k0); });
+    ignoreMissing([&]{ j.at("linear_attenuation_coeff").get_to(k1); });
+    ignoreMissing([&]{ j.at("quadratic_attenuation_coeff").get_to(k2); });
+    return new AreaLight(center, uvec, vvec, color, samples, k0, k1, k2);
+}
+
 glm::dvec3 parseAmbientLight(const json& j) { return j.at("color").get<glm::dvec3>(); }
 
 Geometry* parseSphere(const json& j, ParseData& pd) {
@@ -392,6 +406,8 @@ std::unique_ptr<Scene> JsonParser::parseString(const std::string& contents, cons
             scene->addLightRaw(parseDirectionalLight(val));
         } else if (key == "point_light") {
             scene->addLightRaw(parsePointLight(val));
+        } else if (key == "area_light") {
+            scene->addLightRaw(parseAreaLight(val));
         } else if (isTransformKey(key)) {
             for (auto* g : parseTransform(entry, pd)) scene->addGeometryRaw(g);
         } else if (isGeometryKey(key)) {

@@ -9,7 +9,6 @@ public:
     Cone(double height, double bottomRadius, double topRadius, bool capped);
 
     bool intersectLocal(const Ray& r, Isect& i) const override;
-    BoundingBox localBounds() const override;
 
 private:
     bool isGoodRoot(const glm::dvec3& p) const;

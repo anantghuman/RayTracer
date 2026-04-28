@@ -1,6 +1,5 @@
 #pragma once
 
-#include "../core/BoundingBox.h"
 #include "../core/Math.h"
 #include "../core/Ray.h"
 
@@ -20,10 +19,8 @@ public:
     const Material* material() const { return material_; }
 
     bool intersect(const Ray& world, Isect& isect) const;
-    BoundingBox worldBounds() const;
 
     virtual bool intersectLocal(const Ray& local, Isect& isect) const = 0;
-    virtual BoundingBox localBounds() const = 0;
 
 protected:
     glm::dmat4 xform_{1.0};

@@ -22,8 +22,4 @@ bool Sphere::intersectLocal(const Ray& r, Isect& i) const {
     return true;
 }
 
-BoundingBox Sphere::localBounds() const {
-    return BoundingBox(glm::dvec3(-1.0), glm::dvec3(1.0));
-}
-
 }

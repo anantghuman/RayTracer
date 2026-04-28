@@ -84,8 +84,4 @@ bool Cylinder::intersectCaps(const Ray& r, Isect& i) const {
     return false;
 }
 
-BoundingBox Cylinder::localBounds() const {
-    return BoundingBox(glm::dvec3(-1.0, -1.0, 0.0), glm::dvec3(1.0, 1.0, 1.0));
-}
-
 }

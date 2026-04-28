@@ -50,8 +50,4 @@ bool Box::intersectLocal(const Ray& r, Isect& i) const {
     return true;
 }
 
-BoundingBox Box::localBounds() const {
-    return BoundingBox(glm::dvec3(-0.5), glm::dvec3(0.5));
-}
-
 }

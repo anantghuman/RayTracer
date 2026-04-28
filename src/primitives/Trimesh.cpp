@@ -122,10 +122,4 @@ bool Trimesh::intersectLocal(const Ray& r, Isect& i) const {
     return hit;
 }
 
-BoundingBox Trimesh::localBounds() const {
-    BoundingBox b;
-    for (const auto& v : vertices_) b.expand(v);
-    return b;
-}
-
 }

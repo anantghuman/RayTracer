@@ -85,11 +85,4 @@ bool Cone::intersectLocal(const Ray& r, Isect& i) const {
     return true;
 }
 
-BoundingBox Cone::localBounds() const {
-    double rMax = std::max(bRadius_, tRadius_);
-    double zMin = (height_ < 0.0) ? height_ : 0.0;
-    double zMax = (height_ < 0.0) ? 0.0 : height_;
-    return BoundingBox(glm::dvec3(-rMax, -rMax, zMin), glm::dvec3(rMax, rMax, zMax));
-}
-
 }

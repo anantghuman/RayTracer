@@ -18,61 +18,98 @@ void RayTracer::render(Image& out, const RenderSettings& cfg) const {
         for (int x = 0; x < cfg.width; ++x) {
             double u = (cfg.width == 1) ? 0.5 : (double(x) + 0.5) / double(cfg.width);
             Ray r = cam.generateRay(u, v);
-            glm::dvec3 c = trace(r, cfg.maxDepth);
+            Rng rng(static_cast<uint64_t>(y) * 0x9E3779B97F4A7C15ull
+                  ^ (static_cast<uint64_t>(x) + 0xDEADBEEFCAFEBABEull));
+            glm::dvec3 c = trace(r, cfg.maxDepth, rng);
             out.at(x, cfg.height - 1 - y) = c;
         }
     }
 }
 
-glm::dvec3 RayTracer::trace(const Ray& r, int depth) const {
+glm::dvec3 RayTracer::trace(const Ray& r, int depth, Rng& rng) const {
     Isect i;
     if (!scene_.intersect(r, i)) return glm::dvec3(0.0);
-    return shade(r, i, depth);
+    return shade(r, i, depth, rng);
 }
 
-bool RayTracer::shadowed(const glm::dvec3& p, const glm::dvec3& toLight, double lightDist) const {
+glm::dvec3 RayTracer::visibility(const glm::dvec3& p, const glm::dvec3& toLight, double lightDist) const {
     Ray s(p + toLight * RAY_EPSILON, toLight);
     Isect hit;
-    if (!scene_.intersect(s, hit)) return false;
-    return hit.t < lightDist - RAY_EPSILON;
+    if (!scene_.intersect(s, hit)) return glm::dvec3(1.0);
+    if (hit.t >= lightDist - RAY_EPSILON) return glm::dvec3(1.0);
+    if (hit.mat) {
+        glm::dvec3 kt = hit.mat->transmissive(hit);
+        if (kt.x + kt.y + kt.z > 0.0) return kt;
+    }
+    return glm::dvec3(0.0);
 }
 
-glm::dvec3 RayTracer::shade(const Ray& r, const Isect& i, int depth) const {
+glm::dvec3 RayTracer::shade(const Ray& r, const Isect& i, int depth, Rng& rng) const {
     if (!i.mat) return glm::dvec3(0.0);
     const Material& m = *i.mat;
 
     glm::dvec3 P = r.at(i.t);
     glm::dvec3 N = i.N;
-    // Face the normal toward the viewer for two-sided shading.
-    if (glm::dot(N, r.dir) > 0.0) N = -N;
+    bool exiting = glm::dot(N, r.dir) > 0.0;
+    if (exiting) N = -N;
     glm::dvec3 V = -r.dir;
 
     glm::dvec3 kd = i.hasDiffuseOverride ? i.diffuseOverride : m.diffuse(i);
+    glm::dvec3 ks = m.specular(i);
+    double shininess = m.shininess();
+
     glm::dvec3 color = m.emissive(i) + m.ambient(i) * scene_.ambient();
 
     for (const auto& light : scene_.lights()) {
-        glm::dvec3 L = light->directionFrom(P);
-        double d = light->distanceTo(P);
-        if (shadowed(P, L, d)) continue;
+        int nSamples = std::max(1, light->numSamples());
+        glm::dvec3 accum(0.0);
 
-        double atten = light->attenuation(P);
-        glm::dvec3 Lc = light->color() * atten;
+        for (int sIdx = 0; sIdx < nSamples; ++sIdx) {
+            LightSample ls = light->sample(P, sIdx, rng);
+            if (ls.color.x + ls.color.y + ls.color.z <= 0.0) continue;
 
-        double nDotL = std::max(0.0, glm::dot(N, L));
-        color += kd * nDotL * Lc;
+            glm::dvec3 vis = visibility(P, ls.direction, ls.distance);
+            if (vis.x + vis.y + vis.z <= 0.0) continue;
 
-        glm::dvec3 R = glm::reflect(-L, N);
-        double rDotV = std::max(0.0, glm::dot(R, V));
-        if (rDotV > 0.0) {
-            color += m.specular(i) * std::pow(rDotV, m.shininess()) * Lc;
+            glm::dvec3 Lc = ls.color * vis;
+
+            double nDotL = std::max(0.0, glm::dot(N, ls.direction));
+            accum += kd * nDotL * Lc;
+
+            glm::dvec3 R = glm::reflect(-ls.direction, N);
+            double rDotV = std::max(0.0, glm::dot(R, V));
+            if (rDotV > 0.0) {
+                accum += ks * std::pow(rDotV, shininess) * Lc;
+            }
         }
+
+        color += accum / double(nSamples);
     }
 
     glm::dvec3 kr = m.reflective(i);
-    if (depth > 0 && (kr.x + kr.y + kr.z) > 0.0) {
+    glm::dvec3 kt = m.transmissive(i);
+    bool hasRefl = (kr.x + kr.y + kr.z) > 0.0;
+    bool hasRefr = (kt.x + kt.y + kt.z) > 0.0;
+
+    if (depth > 0 && hasRefr) {
+        double matIdx = (m.index() > 0.0) ? m.index() : 1.0;
+        double eta = exiting ? matIdx : (1.0 / matIdx);
+        glm::dvec3 Tdir = glm::refract(r.dir, N, eta);
+        if (glm::dot(Tdir, Tdir) > 0.0) {
+            Tdir = glm::normalize(Tdir);
+            Ray refr(P + Tdir * RAY_EPSILON, Tdir);
+            color += kt * trace(refr, depth - 1, rng);
+        } else if (!hasRefl) {
+            glm::dvec3 Rdir = glm::normalize(glm::reflect(r.dir, N));
+            Ray refl(P + Rdir * RAY_EPSILON, Rdir);
+            color += kt * trace(refl, depth - 1, rng);
+        }
+    }
+
+    if (depth > 0 && hasRefl) {
         glm::dvec3 Rdir = glm::normalize(glm::reflect(r.dir, N));
         Ray refl(P + Rdir * RAY_EPSILON, Rdir);
-        color += kr * trace(refl, depth - 1);
+        color += kr * trace(refl, depth - 1, rng);
     }
 
     return color;

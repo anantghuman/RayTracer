@@ -144,6 +144,9 @@ void App::drawUI() {
     ImGui::Separator();
     ImGui::TextUnformatted("Render");
     if (ImGui::SliderInt("Depth", &settings_.maxDepth, 0, 10)) dirty_ = true;
+    if (ImGui::SliderInt("SPP",   &settings_.samplesPerPixel, 1, 256)) dirty_ = true;
+    if (ImGui::SliderInt("Glossy samples", &settings_.glossySamples, 1, 64)) dirty_ = true;
+    if (ImGui::SliderInt("Shadow samples", &settings_.shadowSamples, 1, 64)) dirty_ = true;
     ImGui::InputInt("Width",  &settings_.width);
     ImGui::InputInt("Height", &settings_.height);
     settings_.width  = std::max(1, settings_.width);
@@ -180,7 +183,7 @@ void App::drawUI() {
         float padY = (avail.y - h) * 0.5f;
         if (padX > 0) ImGui::SetCursorPosX(ImGui::GetCursorPosX() + padX);
         if (padY > 0) ImGui::SetCursorPosY(ImGui::GetCursorPosY() + padY);
-        ImGui::Image(static_cast<ImTextureID>(view_.textureId()), ImVec2(w, h));
+        ImGui::Image(reinterpret_cast<ImTextureID>(static_cast<intptr_t>(view_.textureId())), ImVec2(w, h));
     } else {
         ImGui::TextDisabled("(load a scene and click Render)");
     }

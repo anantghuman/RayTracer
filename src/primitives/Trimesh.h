@@ -33,7 +33,6 @@ public:
     ~Trimesh() override;
 
     bool intersectLocal(const Ray& r, Isect& i) const override;
-    BoundingBox localBounds() const override;
 
     void addVertex(const glm::dvec3& v) { vertices_.push_back(v); }
     void addNormal(const glm::dvec3& n) { normals_.push_back(n); }
