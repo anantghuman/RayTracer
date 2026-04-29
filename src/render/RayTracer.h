@@ -10,9 +10,9 @@ namespace rt {
 
 class RayTracer {
 public:
-    explicit RayTracer(const Scene& s) : scene_(s) {}
+    explicit RayTracer(Scene& s) : scene_(s) {}
 
-    void render(Image& out, const RenderSettings& cfg) const;
+    void render(Image& out, const RenderSettings& cfg);
     glm::dvec3 trace(const Ray& r, int depth, Rng& rng) const;
 
 private:
@@ -20,7 +20,7 @@ private:
     glm::dvec3 visibility(const glm::dvec3& p, const glm::dvec3& toLight,
                           double lightDist) const;
 
-    const Scene& scene_;
+    Scene& scene_;
 };
 
 }

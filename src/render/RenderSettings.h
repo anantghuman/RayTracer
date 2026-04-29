@@ -9,6 +9,8 @@ struct RenderSettings {
     int samplesPerPixel = 1;
     int glossySamples = 1;
     int shadowSamples = 1;
+    double aperture = 0.0;
+    double focalDist = 5.0;
 };
 
 }

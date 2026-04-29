@@ -8,20 +8,28 @@
 
 namespace rt {
 
-void RayTracer::render(Image& out, const RenderSettings& cfg) const {
+void RayTracer::render(Image& out, const RenderSettings& cfg) {
     out.resize(cfg.width, cfg.height);
 
+    scene_.camera().setAperture(cfg.aperture);
+    scene_.camera().setFocalDist(cfg.focalDist);
     const Camera& cam = scene_.camera();
 
+    int spp = std::max(1, cfg.samplesPerPixel);
+
     for (int y = 0; y < cfg.height; ++y) {
-        double v = (cfg.height == 1) ? 0.5 : (double(y) + 0.5) / double(cfg.height);
         for (int x = 0; x < cfg.width; ++x) {
-            double u = (cfg.width == 1) ? 0.5 : (double(x) + 0.5) / double(cfg.width);
-            Ray r = cam.generateRay(u, v);
             Rng rng(static_cast<uint64_t>(y) * 0x9E3779B97F4A7C15ull
                   ^ (static_cast<uint64_t>(x) + 0xDEADBEEFCAFEBABEull));
-            glm::dvec3 c = trace(r, cfg.maxDepth, rng);
-            out.at(x, cfg.height - 1 - y) = c;
+
+            glm::dvec3 accum(0.0);
+            for (int s = 0; s < spp; ++s) {
+                double u = (cfg.width  == 1) ? 0.5 : (double(x) + rng.uniform()) / double(cfg.width);
+                double v = (cfg.height == 1) ? 0.5 : (double(y) + rng.uniform()) / double(cfg.height);
+                Ray r = cam.generateRay(u, v, rng);
+                accum += trace(r, cfg.maxDepth, rng);
+            }
+            out.at(x, cfg.height - 1 - y) = accum / double(spp);
         }
     }
 }

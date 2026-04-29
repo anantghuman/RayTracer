@@ -81,7 +81,7 @@ void App::loadScene(const std::string& path) {
 void App::renderScene() {
     if (!scene_) { status_ = "No scene loaded."; return; }
     auto t0 = std::chrono::steady_clock::now();
-    RayTracer rt(*scene_);
+    RayTracer rt(*scene_);  // scene_ is unique_ptr<Scene>, non-const ref
     rt.render(image_, settings_);
     auto t1 = std::chrono::steady_clock::now();
     lastRenderMs_ = std::chrono::duration<double, std::milli>(t1 - t0).count();
@@ -151,6 +151,21 @@ void App::drawUI() {
     ImGui::InputInt("Height", &settings_.height);
     settings_.width  = std::max(1, settings_.width);
     settings_.height = std::max(1, settings_.height);
+
+    {
+        float ap = static_cast<float>(settings_.aperture);
+        if (ImGui::SliderFloat("Aperture", &ap, 0.0f, 1.0f)) {
+            settings_.aperture = ap;
+            dirty_ = true;
+        }
+    }
+    {
+        float fd = static_cast<float>(settings_.focalDist);
+        if (ImGui::SliderFloat("Focal dist", &fd, 0.1f, 30.0f)) {
+            settings_.focalDist = fd;
+            dirty_ = true;
+        }
+    }
 
     if (ImGui::Button("Render", ImVec2(-1, 0))) {
         renderScene();

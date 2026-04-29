@@ -97,6 +97,8 @@ void parseCamera(const json& j, Camera& c) {
     }
     ignoreMissing([&]{ c.setFOV(j.at("fov").get<double>()); });
     ignoreMissing([&]{ c.setAspectRatio(j.at("aspectRatio").get<double>()); });
+    ignoreMissing([&]{ c.setAperture(j.at("aperture").get<double>()); });
+    ignoreMissing([&]{ c.setFocalDist(j.at("focalDistance").get<double>()); });
 }
 
 DirectionalLight* parseDirectionalLight(const json& j) {
