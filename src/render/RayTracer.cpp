@@ -35,9 +35,9 @@ void RayTracer::render(Image& out, const RenderSettings& cfg) {
     cfg_ = cfg;
     out.resize(cfg.width, cfg.height);
 
-    scene_.camera().setAperture(cfg.aperture);
-    scene_.camera().setFocalDist(cfg.focalDist);
-    const Camera& cam = scene_.camera();
+    Camera cam = scene_.camera();
+    cam.setAperture(cfg.aperture);
+    cam.setFocalDist(cfg.focalDist);
 
     int spp = std::max(1, cfg.samplesPerPixel);
 
@@ -94,6 +94,9 @@ glm::dvec3 RayTracer::shade(const Ray& r, const Isect& i, int depth, Rng& rng) c
 
     for (const auto& light : scene_.lights()) {
         int nSamples = std::max(1, light->numSamples());
+        if (dynamic_cast<const AreaLight*>(light.get()) != nullptr) {
+            nSamples = std::max(1, cfg_.shadowSamples);
+        }
         glm::dvec3 accum(0.0);
 
         for (int sIdx = 0; sIdx < nSamples; ++sIdx) {

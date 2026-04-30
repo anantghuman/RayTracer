@@ -70,6 +70,14 @@ void App::loadScene(const std::string& path) {
         double ar = scene_->camera().aspectRatio();
         settings_.height = 512;
         settings_.width = std::max(1, static_cast<int>(std::round(512.0 * ar)));
+        settings_.aperture = scene_->camera().aperture();
+        settings_.focalDist = scene_->camera().focalDist();
+        settings_.shadowSamples = 1;
+        for (const auto& light : scene_->lights()) {
+            if (const auto* area = dynamic_cast<const AreaLight*>(light.get())) {
+                settings_.shadowSamples = std::max(settings_.shadowSamples, area->numSamples());
+            }
+        }
         status_ = "Loaded " + fs::path(path).filename().string();
         dirty_ = true;
     } catch (const std::exception& e) {
