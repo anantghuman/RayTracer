@@ -8,7 +8,31 @@
 
 namespace rt {
 
+namespace {
+
+glm::dvec3 perturbInCone(const glm::dvec3& dir, double halfAngle, Rng& rng) {
+    if (halfAngle <= 0.0) return dir;
+
+    double u1 = rng.uniform();
+    double u2 = rng.uniform();
+    double cosTheta = 1.0 - u1 * (1.0 - std::cos(halfAngle));
+    double sinTheta = std::sqrt(std::max(0.0, 1.0 - cosTheta * cosTheta));
+    double phi = 2.0 * M_PI * u2;
+
+    glm::dvec3 w = dir;
+    glm::dvec3 a = (std::abs(w.x) > 0.9) ? glm::dvec3(0, 1, 0) : glm::dvec3(1, 0, 0);
+    glm::dvec3 v = glm::normalize(glm::cross(w, a));
+    glm::dvec3 u = glm::cross(w, v);
+
+    return glm::normalize(u * (std::cos(phi) * sinTheta)
+                       + v * (std::sin(phi) * sinTheta)
+                       + w * cosTheta);
+}
+
+} // namespace
+
 void RayTracer::render(Image& out, const RenderSettings& cfg) {
+    cfg_ = cfg;
     out.resize(cfg.width, cfg.height);
 
     scene_.camera().setAperture(cfg.aperture);
@@ -116,8 +140,21 @@ glm::dvec3 RayTracer::shade(const Ray& r, const Isect& i, int depth, Rng& rng) c
 
     if (depth > 0 && hasRefl) {
         glm::dvec3 Rdir = glm::normalize(glm::reflect(r.dir, N));
-        Ray refl(P + Rdir * RAY_EPSILON, Rdir);
-        color += kr * trace(refl, depth - 1, rng);
+        double rough = std::clamp(m.roughness(), 0.0, 1.0);
+        // Branch only at the primary hit so cost stays linear in glossySamples.
+        bool primary = (depth == cfg_.maxDepth);
+        int samples = (rough > 0.0 && primary) ? std::max(1, cfg_.glossySamples) : 1;
+        double halfAngle = rough * 0.5 * M_PI;
+
+        glm::dvec3 reflColor(0.0);
+        for (int s = 0; s < samples; ++s) {
+            glm::dvec3 dir = (rough > 0.0) ? perturbInCone(Rdir, halfAngle, rng) : Rdir;
+            // Reject below-surface samples; fall back to mirror.
+            if (glm::dot(dir, N) <= 0.0) dir = Rdir;
+            Ray refl(P + dir * RAY_EPSILON, dir);
+            reflColor += trace(refl, depth - 1, rng);
+        }
+        color += kr * (reflColor / double(samples));
     }
 
     return color;

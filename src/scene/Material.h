@@ -30,6 +30,7 @@ public:
     void setEmissive(const MaterialParameter& m)     { ke_ = m; }
     void setShininess(double v) { shininess_ = v; }
     void setIndex(double v)     { index_ = v; }
+    void setRoughness(double v) { roughness_ = v; }
 
     glm::dvec3 ambient(const Isect& i) const      { return ka_.value(i); }
     glm::dvec3 diffuse(const Isect& i) const      { return kd_.value(i); }
@@ -39,6 +40,7 @@ public:
     glm::dvec3 emissive(const Isect& i) const     { return ke_.value(i); }
     double shininess() const { return shininess_; }
     double index() const     { return index_; }
+    double roughness() const { return roughness_; }
 
 private:
     MaterialParameter ka_{glm::dvec3(0.1)};
@@ -49,6 +51,7 @@ private:
     MaterialParameter ke_{glm::dvec3(0.0)};
     double shininess_ = 32.0;
     double index_ = 1.0;
+    double roughness_ = 0.0;
 };
 
 }

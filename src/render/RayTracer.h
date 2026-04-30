@@ -21,6 +21,7 @@ private:
                           double lightDist) const;
 
     Scene& scene_;
+    RenderSettings cfg_{};
 };
 
 }
